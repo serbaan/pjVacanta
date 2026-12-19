@@ -30,8 +30,9 @@
 
     <!-- VIEW: FEED -->
     <main id="view-feed" class="view active">
-      <div class="search-wrap">
-        <input type="text" id="searchInput" placeholder="Caută un skill (ex: Rubik, Bash, jonglat)..." />
+      <div class="search-action-row">
+        <input type="text" id="searchInput" placeholder="Caută un skill (ex: Rubik, Bash)..." />
+        <button class="btn-add-skill" id="openSuggestBtn" title="Propune un skill nou">+ Skill</button>
       </div>
 
       <div class="categories" id="categoryBar"></div>
@@ -54,7 +55,7 @@
 
       <div class="view-header" style="margin-top: 24px;">
         <h3>Jurnal recent al comunității</h3>
-        <p class="hint">Ultimele încercări postate și timp de învățare.</p>
+        <p class="hint">Dă „🔥 Respect” încercărilor reale (maxim 1 dată per postare).</p>
       </div>
       <div id="communityFeed" class="card-list"></div>
     </main>
@@ -91,6 +92,11 @@
           <span class="stat-label">Punctate azi</span>
         </div>
       </div>
+
+      <div class="section-row" style="margin-top: 20px;">
+        <span class="section-label">Statistici pe categorii</span>
+      </div>
+      <div id="categoryStats" class="cat-stats-card"></div>
 
       <div class="section-row" style="margin-top: 20px;">
         <span class="section-label">Badge-uri</span>
@@ -170,6 +176,48 @@
         </label>
         <div class="modal-actions">
           <button type="submit" class="btn success">Publică și revendică puncte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SUGGEST NEW SKILL -->
+  <div class="modal-backdrop" id="suggestModal">
+    <div class="modal">
+      <div class="modal-top">
+        <span class="cat-tag">Contribuie</span>
+        <button class="close-x" id="closeSuggest">&times;</button>
+      </div>
+      <h3>Propune un skill nou</h3>
+      <form id="suggestForm">
+        <label>Numele skill-ului
+          <input type="text" id="sugTitle" required placeholder="ex: Învață să fluiere cu degetele" />
+        </label>
+        <div class="form-row">
+          <label>Categorie
+            <select id="sugCategory">
+              <option value="Îndemânare">Îndemânare</option>
+              <option value="Coding">Coding</option>
+              <option value="Sport">Sport</option>
+              <option value="Creativitate">Creativitate</option>
+              <option value="Practic">Practic</option>
+            </select>
+          </label>
+          <label>Dificultate (1–5)
+            <input type="number" id="sugDiff" min="1" max="5" value="2" required />
+          </label>
+        </div>
+        <label>Timp mediu estimat
+          <input type="text" id="sugTime" required placeholder="ex: 30 min, 2 zile" />
+        </label>
+        <label>Descriere scurtă
+          <textarea id="sugDesc" rows="2" required placeholder="De ce merită să înveți asta?"></textarea>
+        </label>
+        <label>Primii pași (câte unul pe linie)
+          <textarea id="sugSteps" rows="2" placeholder="Pasul 1&#10;Pasul 2"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="btn primary">Adaugă în feed</button>
         </div>
       </form>
     </div>
