@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SkillScroll — Învață în loc de doomscrolling</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark">S</div>
+        <div>
+          <h1>SkillScroll</h1>
+          <p class="subtitle">Scroll activ. Progres real.</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="pill streak-pill" id="streakPill" title="Zile consecutive">🔥 0</div>
+        <div class="pill points-pill" id="pointsPill">0 pts</div>
+      </div>
+    </header>
+
+    <!-- VIEW: FEED -->
+    <main id="view-feed" class="view active">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Caută un skill (ex: Rubik, Bash, jonglat)..." />
+      </div>
+
+      <div class="categories" id="categoryBar"></div>
+
+      <div class="section-row">
+        <span class="section-label">Recomandate azi</span>
+        <span class="anti-scroll-tag">Max 8 / sesiune</span>
+      </div>
+
+      <div id="feedList" class="card-list"></div>
+    </main>
+
+    <!-- VIEW: ACTIVE ("În lucru") -->
+    <main id="view-active" class="view">
+      <div class="view-header">
+        <h2>În lucru <span class="count-badge" id="activeCount">0/3</span></h2>
+        <p class="hint">Limită de 3 skill-uri active simultan — focus pe finalizare, nu pe colecționat.</p>
+      </div>
+      <div id="activeList" class="card-list"></div>
+
+      <div class="view-header" style="margin-top: 24px;">
+        <h3>Jurnal recent al comunității</h3>
+        <p class="hint">Ultimele încercări postate și timp de învățare.</p>
+      </div>
+      <div id="communityFeed" class="card-list"></div>
+    </main>
+
+    <!-- VIEW: PROFILE & LEADERBOARD -->
+    <main id="view-profile" class="view">
+      <div class="profile-hero">
+        <div class="avatar">TU</div>
+        <div>
+          <h2>Explorer SkillScroll</h2>
+          <p class="subtitle" id="levelLabel">Nivel 1 · Începător</p>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>Progres spre nivelul următor</span>
+          <span id="xpMeta">0 / 100 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="xpFill"></div></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value" id="statPoints">0</span>
+          <span class="stat-label">Puncte</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statCompleted">0</span>
+          <span class="stat-label">Finalizate</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statToday">0/2</span>
+          <span class="stat-label">Punctate azi</span>
+        </div>
+      </div>
+
+      <div class="section-row" style="margin-top: 20px;">
+        <span class="section-label">Badge-uri</span>
+      </div>
+      <div id="badgesGrid" class="badges-grid"></div>
+
+      <div class="section-row" style="margin-top: 22px;">
+        <span class="section-label">Clasament săptămânal</span>
+      </div>
+      <div id="leaderboardList" class="card-list"></div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="feed">
+        <span class="nav-icon">◈</span>
+        <span>Feed</span>
+      </button>
+      <button class="nav-btn" data-view="active">
+        <span class="nav-icon">◎</span>
+        <span>În lucru</span>
+      </button>
+      <button class="nav-btn" data-view="profile">
+        <span class="nav-icon">◆</span>
+        <span>Profil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: DETAIL / STEPS -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-top">
+        <span class="cat-tag" id="detailCat"></span>
+        <button class="close-x" id="closeDetail">&times;</button>
+      </div>
+      <h3 id="detailTitle"></h3>
+      <p class="modal-desc" id="detailDesc"></p>
+
+      <div class="detail-metrics" id="detailMetrics"></div>
+
+      <div class="detail-section">
+        <h4>Pași rapizi de început</h4>
+        <ol class="steps-list" id="detailSteps"></ol>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn primary" id="detailActionBtn">Încerc și eu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG PROGRESS -->
+  <div class="modal-backdrop" id="logModal">
+    <div class="modal">
+      <div class="modal-top">
+        <span class="cat-tag">Postează progres</span>
+        <button class="close-x" id="cancelModal">&times;</button>
+      </div>
+      <h3 id="modalTitle">Finalizează skill-ul</h3>
+      <p class="anti-abuse-note" id="abuseNote"></p>
+
+      <form id="logForm">
+        <label>Cât timp ți-a luat?
+          <input type="text" id="inputTime" required placeholder="ex: 45 min, 3 zile" />
+        </label>
+        <div class="form-row">
+          <label>Utilitate (1–5)
+            <input type="number" id="inputUseful" min="1" max="5" value="4" required />
+          </label>
+          <label>Cool factor (1–5)
+            <input type="number" id="inputCool" min="1" max="5" value="5" required />
+          </label>
+        </div>
+        <label>Cum a mers? (scurt rezumat / dovadă)
+          <textarea id="inputNote" rows="2" required placeholder="ex: Am reușit să fac prima față și crucea!"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="btn success">Publică și revendică puncte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
