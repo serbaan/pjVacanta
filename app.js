@@ -565,4 +565,198 @@ document.getElementById("logForm").addEventListener("submit", (e) => {
     : "Saved! (Daily scored limit of 2/2 reached)");
 });
 
+/* =========================================================
+   VERIFICATION CHECKLIST + SMART AI (DUPLICATE & DIFFICULTY)
+   ========================================================= */
+
+function getVerificationSteps(skill) {
+  if (Array.isArray(skill.verify) && skill.verify.length > 0) return skill.verify;
+  const defaultsByCat = {
+    Dexterity: [
+      "Perform the skill cleanly 2 times in a row without pausing.",
+      "Record a short proof or describe your exact milestone."
+    ],
+    Coding: [
+      "Run your code or command with zero errors.",
+      "Verify the output matches the expected result."
+    ],
+    Sports: [
+      "Complete the target with strict, controlled form.",
+      "Log your actual time, reps, or hold duration."
+    ],
+    Creativity: [
+      "Finish one complete piece you can show or play.",
+      "Reflect briefly on what you'd improve next time."
+    ],
+    Practical: [
+      "Apply the skill in a real-life situation today.",
+      "Confirm the result works safely and reliably."
+    ]
+  };
+  return defaultsByCat[skill.category] || [
+    "Complete all quick-start steps honestly.",
+    "Log how long it took you."
+  ];
+}
+
+// Inject verification steps into Skill Details modal
+const _origOpenDetail = window.openDetail;
+window.openDetail = (id) => {
+  _origOpenDetail(id);
+  const s = getAllSkills().find(x => x.id === id);
+  if (!s) return;
+  const stepsEl = document.getElementById("detailSteps");
+  const checks = getVerificationSteps(s);
+  const existing = document.getElementById("detailVerifyBlock");
+  if (existing) existing.remove();
+  stepsEl.insertAdjacentHTML(
+    "afterend",
+    `<div id="detailVerifyBlock" class="verify-box">
+      <div class="verify-title">Verification checklist</div>
+      <ul style="padding-left:16px;font-size:0.8rem;line-height:1.5;color:var(--text);">
+        ${checks.map(c => `<li>${c}</li>`).join("")}
+      </ul>
+    </div>`
+  );
+};
+
+// Inject mandatory checkboxes into Log Progress modal
+const _origOpenLogModal = window.openLogModal;
+window.openLogModal = (id) => {
+  _origOpenLogModal(id);
+  const s = getAllSkills().find(x => x.id === id);
+  const box = document.getElementById("verifyChecklist");
+  const submitBtn = document.querySelector("#logForm button[type='submit']");
+  if (!s || !box || !submitBtn) return;
+
+  const checks = getVerificationSteps(s);
+  box.innerHTML = `<div class="verify-title">Verify before claiming points</div>` +
+    checks.map((c, idx) => `
+      <label class="verify-item">
+        <input type="checkbox" class="verify-cb" data-idx="${idx}" />
+        <span>${c}</span>
+      </label>
+    `).join("");
+
+  const syncBtn = () => {
+    const allChecked = [...box.querySelectorAll(".verify-cb")].every(cb => cb.checked);
+    submitBtn.disabled = !allChecked;
+  };
+  box.querySelectorAll(".verify-cb").forEach(cb => cb.addEventListener("change", syncBtn));
+  syncBtn();
+};
+
+// Lightweight NLP helpers for duplicate detection
+const STOP_WORDS = new Set([
+  "the", "and", "for", "with", "your", "how", "learn", "make", "from", "into",
+  "that", "this", "without", "basic", "simple", "first", "new", "skill", "a", "an", "to", "in", "of", "on"
+]);
+
+function tokenize(text) {
+  return (text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length > 2 && !STOP_WORDS.has(w));
+}
+
+function similarityScore(textA, textB) {
+  const a = new Set(tokenize(textA));
+  const b = new Set(tokenize(textB));
+  if (a.size === 0 || b.size === 0) return 0;
+  let overlap = 0;
+  a.forEach(token => { if (b.has(token)) overlap++; });
+  const union = new Set([...a, ...b]).size;
+  return overlap / union;
+}
+
+function findSimilarSkill(title, desc) {
+  const query = `${title} ${desc}`;
+  let best = null;
+  let bestScore = 0;
+  for (const s of getAllSkills()) {
+    const score = Math.max(
+      similarityScore(title, s.title),
+      similarityScore(query, `${s.title} ${s.desc}`) * 0.9
+    );
+    if (score > bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return bestScore >= 0.3 ? { skill: best, score: Math.round(bestScore * 100) } : null;
+}
+
+function estimateDifficulty(title, desc, timeStr) {
+  const full = `${title} ${desc} ${timeStr}`.toLowerCase();
+  let score = 1;
+
+  // Time-based signal
+  if (/month/.test(full)) score = 5;
+  else if (/week/.test(full)) score = 4;
+  else if (/day/.test(full)) score = 3;
+  else if (/hour/.test(full)) score = 2;
+  else if (/min/.test(full)) score = 1;
+
+  // Complexity keywords
+  if (/(strict|advanced|algorithm|memory|pointer|handstand|split|docker|automate|muscle|backflip)/.test(full)) {
+    score = Math.min(5, score + 1);
+  }
+  if (/(easy|quick|beginner|basic|intro)/.test(full) && score > 1) {
+    score = Math.max(1, score - 1);
+  }
+
+  return Math.max(1, Math.min(5, score));
+}
+
+function runSmartCheck() {
+  const titleEl = document.getElementById("sugTitle");
+  const descEl = document.getElementById("sugDesc");
+  const timeEl = document.getElementById("sugTime");
+  const diffInput = document.getElementById("sugDiff");
+  const statusEl = document.getElementById("aiStatusText");
+  const diffBox = document.getElementById("aiDiffResult");
+  const diffStars = document.getElementById("aiDiffStars");
+  const dupBox = document.getElementById("aiDupBox");
+  const dupTitle = document.getElementById("aiDupTitle");
+  const dupMeta = document.getElementById("aiDupMeta");
+  const redirectBtn = document.getElementById("aiRedirectBtn");
+
+  if (!titleEl || !statusEl) return;
+  const title = titleEl.value.trim();
+  const desc = descEl.value.trim();
+  const time = timeEl.value.trim();
+
+  if (title.length < 3) {
+    statusEl.textContent = "Start typing a title and time estimate to auto-score difficulty and check for duplicates.";
+    diffBox.style.display = "none";
+    dupBox.style.display = "none";
+    return;
+  }
+
+  const autoDiff = estimateDifficulty(title, desc, time);
+  diffInput.value = autoDiff;
+  diffStars.textContent = `${"●".repeat(autoDiff)}${"○".repeat(5 - autoDiff)} (${autoDiff}/5)`;
+  diffBox.style.display = "flex";
+  statusEl.textContent = "Auto-scored from time estimate and complexity keywords.";
+
+  const match = findSimilarSkill(title, desc);
+  if (match) {
+    dupBox.style.display = "block";
+    dupTitle.textContent = `Similar skill found: ${match.skill.title}`;
+    dupMeta.textContent = `${match.score}% match · ${match.skill.category} · Difficulty ${match.skill.difficulty}/5`;
+    redirectBtn.onclick = () => {
+      document.getElementById("suggestModal").classList.remove("open");
+      openDetail(match.skill.id);
+    };
+  } else {
+    dupBox.style.display = "none";
+  }
+}
+
+["sugTitle", "sugDesc", "sugTime"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", runSmartCheck);
+});
+
 renderAll();
