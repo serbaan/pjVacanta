@@ -759,4 +759,82 @@ function runSmartCheck() {
   if (el) el.addEventListener("input", runSmartCheck);
 });
 
+/* =========================================================
+   SUBTLE ANIMATED BACKGROUND ART FOR SKILL CARDS
+   ========================================================= */
+
+function getCardBackgroundSVG(skill) {
+  const id = (skill.id || "").toLowerCase();
+  const title = (skill.title || "").toLowerCase();
+
+  // Special animated 3x3 Rubik's Cube grid
+  if (id.includes("rubik") || title.includes("rubik")) {
+    return `
+      <svg class="card-bg-art anim-rubik" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+        <rect x="8" y="8" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.25"/>
+        <rect x="25" y="8" width="14" height="14" rx="2"/>
+        <rect x="42" y="8" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.15"/>
+        <rect x="8" y="25" width="14" height="14" rx="2"/>
+        <rect x="25" y="25" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.3"/>
+        <rect x="42" y="25" width="14" height="14" rx="2"/>
+        <rect x="8" y="42" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.15"/>
+        <rect x="25" y="42" width="14" height="14" rx="2"/>
+        <rect x="42" y="42" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.25"/>
+      </svg>`;
+  }
+
+  const svgs = {
+    Dexterity: `
+      <svg class="card-bg-art anim-float" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="32" cy="18" r="7" fill="currentColor" fill-opacity="0.2"/>
+        <circle cx="16" cy="40" r="7" fill="currentColor" fill-opacity="0.15"/>
+        <circle cx="48" cy="40" r="7" fill="currentColor" fill-opacity="0.15"/>
+        <path d="M26 22C20 26 17 31 16 33M38 22C44 26 47 31 48 33M24 44C29 48 35 48 40 44" stroke-dasharray="4 3"/>
+      </svg>`,
+    Coding: `
+      <svg class="card-bg-art anim-float" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 18L10 32L22 46"/>
+        <path d="M42 18L54 32L42 46"/>
+        <path d="M36 14L28 50"/>
+      </svg>`,
+    Sports: `
+      <svg class="card-bg-art anim-float" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 36L24 24L34 34L52 16"/>
+        <path d="M40 16H52V28"/>
+        <circle cx="24" cy="46" r="5" fill="currentColor" fill-opacity="0.2"/>
+      </svg>`,
+    Creativity: `
+      <svg class="card-bg-art anim-float" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+        <polygon points="32,8 54,48 10,48" fill="currentColor" fill-opacity="0.12"/>
+        <circle cx="32" cy="36" r="7" fill="currentColor" fill-opacity="0.22"/>
+      </svg>`,
+    Practical: `
+      <svg class="card-bg-art anim-float" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="32" cy="32" r="18" fill="currentColor" fill-opacity="0.1"/>
+        <path d="M32 20V32L40 37"/>
+      </svg>`
+  };
+
+  return svgs[skill.category] || svgs.Dexterity;
+}
+
+// Wrap renderFeed to attach category theme + background animated SVG
+const _visualRenderFeed = renderFeed;
+renderFeed = () => {
+  _visualRenderFeed();
+  const cards = document.querySelectorAll("#feedList .card");
+  const visibleTitles = [...cards].map(c => c.querySelector("h3")?.textContent || "");
+  const all = getAllSkills();
+
+  cards.forEach((card, idx) => {
+    const title = visibleTitles[idx];
+    const skill = all.find(s => s.title === title);
+    if (!skill) return;
+    card.setAttribute("data-cat", skill.category);
+    if (!card.querySelector(".card-bg-art")) {
+      card.insertAdjacentHTML("afterbegin", getCardBackgroundSVG(skill));
+    }
+  });
+};
+
 renderAll();
