@@ -152,7 +152,7 @@
         <h4>Quick-start steps</h4>
         <ol class="steps-list" id="detailSteps"></ol>
       </div>
-
+  <div class="verify-box" id="verifyChecklist"></div>
       <div class="modal-actions">
         <button type="button" class="btn primary" id="detailActionBtn">Try this</button>
       </div>
@@ -184,6 +184,28 @@
         <label for="inputNote">How did it go? (short note or proof)
           <textarea id="inputNote" rows="2" required placeholder="e.g. Landed my first 20-second cascade!"></textarea>
         </label>
+        <div class="ai-panel" id="aiAssistantPanel">
+          <div class="ai-panel-head">
+            <span>Smart check</span>
+            <span class="ai-badge">Auto AI</span>
+          </div>
+          <p class="hint" style="margin:0;" id="aiStatusText">
+            Start typing a title and time estimate to auto-score difficulty and check for duplicates.
+          </p>
+          <div class="ai-difficulty" id="aiDiffResult" style="display:none;">
+            <span>Suggested difficulty</span>
+            <strong id="aiDiffStars"></strong>
+          </div>
+          <div class="ai-dup-box" id="aiDupBox" style="display:none;">
+            <strong id="aiDupTitle">Similar skill found</strong>
+            <span id="aiDupMeta" style="font-size:0.74rem;"></span>
+            <div class="ai-dup-actions">
+              <button type="button" class="btn secondary" id="aiRedirectBtn" style="padding:6px 10px;font-size:0.75rem;">
+                Open existing skill
+              </button>
+            </div>
+          </div>
+        </div>
         <div class="modal-actions">
           <button type="submit" class="btn success">Publish &amp; claim points</button>
         </div>
