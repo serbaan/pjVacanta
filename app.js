@@ -110,26 +110,17 @@ const INITIAL_SKILLS = [
       "Învață nodul bowline (ochi fix)",
       "Testează fiecare nod sub tensiune"
     ]
-  },
-  {
-    id: "coffee",
-    title: "Fă un espresso/cafea la moka ca la carte",
-    category: "Practic",
-    difficulty: 1,
-    avgTime: "15 min",
-    useful: 4.6,
-    cool: 4.1,
-    votes: 12,
-    desc: "Evită gustul ars și obține o cafea aromată folosind apă preîncălzită.",
-    steps: [
-      "Umple baza cu apă fierbinte până sub valvă",
-      "Pune cafeaua fără să o presezi tare",
-      "Ia ibricul de pe foc imediat ce începe să bolborosească"
-    ]
   }
 ];
 
 const CATEGORIES = ["Toate", "Îndemânare", "Sport", "Coding", "Creativitate", "Practic"];
+const CAT_COLORS = {
+  "Îndemânare": "#38bdf8",
+  "Coding": "#a78bfa",
+  "Sport": "#22c55e",
+  "Creativitate": "#f472b6",
+  "Practic": "#f59e0b"
+};
 const MAX_ACTIVE = 3;
 const MAX_DAILY_POSTS = 2;
 const MIN_VOTES_FOR_RANK = 3;
@@ -143,18 +134,22 @@ function defaultState() {
     lastActiveDate: null,
     activeIds: [],
     completed: [],
+    customSkills: [],
     dailyPosts: { date: todayKey(), count: 0 },
+    respectedPosts: [],
     community: [
-      { user: "Andrei M.", skill: "Jonglează cu 3 mingi", time: "2 zile", note: "Am scăpat mingile de 100 de ori dar acum țin 20 de secunde!", useful: 4, cool: 5, date: "Azi" },
-      { user: "Ioana R.", skill: "Origami cocor japonez", time: "18 min", note: "Super relaxant în pauza de la învățat.", useful: 3, cool: 4, date: "Ieri" }
+      { id: "c1", user: "Andrei M.", skill: "Jonglează cu 3 mingi", time: "2 zile", note: "Am scăpat mingile de 100 de ori dar acum țin 20 de secunde!", useful: 4, cool: 5, date: "Azi", respects: 4 },
+      { id: "c2", user: "Ioana R.", skill: "Origami cocor japonez", time: "18 min", note: "Super relaxant în pauza de la învățat.", useful: 3, cool: 4, date: "Ieri", respects: 2 }
     ]
   };
 }
 
 function loadState() {
   try {
-    const saved = localStorage.getItem("skillscroll_pro_v1");
-    return saved ? JSON.parse(saved) : defaultState();
+    const saved = localStorage.getItem("skillscroll_pro_v2");
+    if (!saved) return defaultState();
+    const parsed = JSON.parse(saved);
+    return { ...defaultState(), ...parsed };
   } catch {
     return defaultState();
   }
@@ -165,13 +160,15 @@ if (state.dailyPosts.date !== todayKey()) {
   state.dailyPosts = { date: todayKey(), count: 0 };
 }
 
+const getAllSkills = () => [...state.customSkills, ...INITIAL_SKILLS];
+
 let currentCategory = "Toate";
 let searchQuery = "";
 let selectedSkillId = null;
 let timers = {};
 
 function saveState() {
-  localStorage.setItem("skillscroll_pro_v1", JSON.stringify(state));
+  localStorage.setItem("skillscroll_pro_v2", JSON.stringify(state));
 }
 
 function showToast(msg) {
@@ -182,19 +179,11 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function formatStars(diff) {
-  return "★".repeat(diff) + "☆".repeat(5 - diff);
-}
-
-function formatSeconds(sec) {
-  const m = String(Math.floor(sec / 60)).padStart(2, "0");
-  const s = String(sec % 60).padStart(2, "0");
-  return `${m}:${s}`;
-}
+const formatStars = (d) => "★".repeat(d) + "☆".repeat(5 - d);
+const formatSeconds = (sec) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
 
 function renderCategories() {
-  const bar = document.getElementById("categoryBar");
-  bar.innerHTML = CATEGORIES.map(cat => `
+  document.getElementById("categoryBar").innerHTML = CATEGORIES.map(cat => `
     <button class="cat-btn ${cat === currentCategory ? "active" : ""}" onclick="setCategory('${cat}')">${cat}</button>
   `).join("");
 }
@@ -209,20 +198,20 @@ function renderFeed() {
   const list = document.getElementById("feedList");
   const q = searchQuery.toLowerCase().trim();
 
-  const filtered = INITIAL_SKILLS.filter(s => {
+  const filtered = getAllSkills().filter(s => {
     const matchCat = currentCategory === "Toate" || s.category === currentCategory;
     const matchQ = !q || s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
     return matchCat && matchQ;
   }).slice(0, 8);
 
   if (filtered.length === 0) {
-    list.innerHTML = `<p class="hint">Niciun skill găsit pentru căutarea asta.</p>`;
+    list.innerHTML = `<p class="hint">Niciun skill găsit. Apasă „+ Skill” ca să îl adaugi tu!</p>`;
     return;
   }
 
   list.innerHTML = filtered.map(skill => {
     const isActive = state.activeIds.includes(skill.id);
-    const usefulLabel = skill.votes >= MIN_VOTES_FOR_RANK ? `${skill.useful}` : "—";
+    const usefulLabel = skill.votes >= MIN_VOTES_FOR_RANK ? `${skill.useful}` : "Nou";
     return `
       <div class="card">
         <div class="card-top">
@@ -249,7 +238,7 @@ function renderFeed() {
 }
 
 window.openDetail = (id) => {
-  const s = INITIAL_SKILLS.find(x => x.id === id);
+  const s = getAllSkills().find(x => x.id === id);
   if (!s) return;
   document.getElementById("detailCat").textContent = s.category;
   document.getElementById("detailTitle").textContent = s.title;
@@ -278,7 +267,7 @@ window.openDetail = (id) => {
 window.startSkill = (id) => {
   if (state.activeIds.includes(id)) return;
   if (state.activeIds.length >= MAX_ACTIVE) {
-    showToast("Ai deja 3 skill-uri active! Termină unul înainte să adaugi altul.");
+    showToast("Ai deja 3 skill-uri active! Termină unul întâi.");
     return;
   }
   state.activeIds.push(id);
@@ -314,21 +303,33 @@ window.toggleTimer = (id) => {
   renderActive();
 };
 
+window.toggleRespect = (postId) => {
+  const post = state.community.find(p => p.id === postId);
+  if (!post) return;
+  if (state.respectedPosts.includes(postId)) {
+    state.respectedPosts = state.respectedPosts.filter(x => x !== postId);
+    post.respects = Math.max(0, (post.respects || 0) - 1);
+  } else {
+    state.respectedPosts.push(postId);
+    post.respects = (post.respects || 0) + 1;
+  }
+  saveState();
+  renderActive();
+};
+
 window.openLogModal = (id) => {
   selectedSkillId = id;
-  const s = INITIAL_SKILLS.find(x => x.id === id);
+  const s = getAllSkills().find(x => x.id === id);
   document.getElementById("modalTitle").textContent = s.title;
 
   const remaining = Math.max(0, MAX_DAILY_POSTS - state.dailyPosts.count);
   document.getElementById("abuseNote").textContent = remaining > 0
     ? `Anti-spam: mai ai ${remaining}/${MAX_DAILY_POSTS} postări punctate azi (+${s.difficulty * 10} pts).`
-    : "Ai atins limita de 2 postări punctate azi. Poți salva progresul, dar fără puncte extra până mâine.";
+    : "Ai atins limita de 2 postări punctate azi. Poți salva progresul, fără puncte extra până mâine.";
 
-  if (timers[id]?.seconds > 0) {
-    document.getElementById("inputTime").value = `${Math.max(1, Math.round(timers[id].seconds / 60))} min`;
-  } else {
-    document.getElementById("inputTime").value = "";
-  }
+  document.getElementById("inputTime").value = timers[id]?.seconds > 0
+    ? `${Math.max(1, Math.round(timers[id].seconds / 60))} min`
+    : "";
 
   document.getElementById("logModal").classList.add("open");
 };
@@ -338,10 +339,11 @@ function renderActive() {
   const list = document.getElementById("activeList");
 
   if (state.activeIds.length === 0) {
-    list.innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">Nu ai niciun skill activ. Intră în <strong>Feed</strong> și alege unul care îți place!</p></div>`;
+    list.innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">Nu ai niciun skill activ. Intră în <strong>Feed</strong> și alege unul!</p></div>`;
   } else {
     list.innerHTML = state.activeIds.map(id => {
-      const s = INITIAL_SKILLS.find(x => x.id === id);
+      const s = getAllSkills().find(x => x.id === id);
+      if (!s) return "";
       const t = timers[id] || { seconds: 0, running: false };
       return `
         <div class="card">
@@ -365,45 +367,65 @@ function renderActive() {
     }).join("");
   }
 
-  const comm = document.getElementById("communityFeed");
-  comm.innerHTML = state.community.slice(0, 6).map(post => `
-    <div class="community-card">
-      <div class="community-head">
-        <span><strong>${post.user}</strong> · ${post.date}</span>
-        <span>⏱ ${post.time}</span>
+  document.getElementById("communityFeed").innerHTML = state.community.slice(0, 8).map(post => {
+    const liked = state.respectedPosts.includes(post.id);
+    return `
+      <div class="community-card">
+        <div class="community-head">
+          <span><strong>${post.user}</strong> · ${post.date}</span>
+          <span>⏱ ${post.time}</span>
+        </div>
+        <div style="margin:4px 0;font-weight:600;color:var(--accent);">${post.skill}</div>
+        <p style="color:#cbd5e1;line-height:1.4;">${post.note}</p>
+        <div class="community-foot">
+          <span>💡 Util: ${post.useful}/5 · 🔥 Cool: ${post.cool}/5</span>
+          <button class="respect-btn ${liked ? "liked" : ""}" onclick="toggleRespect('${post.id}')">
+            🔥 Respect (${post.respects || 0})
+          </button>
+        </div>
       </div>
-      <div style="margin:4px 0;font-weight:600;color:var(--accent);">${post.skill}</div>
-      <p style="color:#cbd5e1;line-height:1.4;">${post.note}</p>
-      <div style="margin-top:6px;font-size:0.7rem;color:var(--muted);">💡 Util: ${post.useful}/5 · 🔥 Cool: ${post.cool}/5</div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function renderProfile() {
   const level = Math.floor(state.points / 100) + 1;
   const levelNames = ["Începător", "Explorator", "Constructor", "Maestru"];
-  const levelTitle = levelNames[Math.min(level - 1, levelNames.length - 1)];
   const xpInLevel = state.points % 100;
 
   document.getElementById("pointsPill").textContent = `${state.points} pts`;
   document.getElementById("streakPill").textContent = `🔥 ${state.streak}`;
-  document.getElementById("levelLabel").textContent = `Nivel ${level} · ${levelTitle}`;
+  document.getElementById("levelLabel").textContent = `Nivel ${level} · ${levelNames[Math.min(level - 1, levelNames.length - 1)]}`;
   document.getElementById("xpMeta").textContent = `${xpInLevel} / 100 pts`;
   document.getElementById("xpFill").style.width = `${xpInLevel}%`;
   document.getElementById("statPoints").textContent = state.points;
   document.getElementById("statCompleted").textContent = state.completed.length;
   document.getElementById("statToday").textContent = `${state.dailyPosts.count}/${MAX_DAILY_POSTS}`;
 
-  const uniqueCats = new Set(state.completed.map(c => {
-    const sk = INITIAL_SKILLS.find(s => s.id === c.id);
-    return sk ? sk.category : null;
-  }).filter(Boolean));
+  // Category breakdown stats
+  const catCounts = { "Îndemânare": 0, "Coding": 0, "Sport": 0, "Creativitate": 0, "Practic": 0 };
+  const allSkills = getAllSkills();
+  state.completed.forEach(c => {
+    const sk = allSkills.find(s => s.id === c.id);
+    if (sk && catCounts[sk.category] !== undefined) catCounts[sk.category]++;
+  });
+  const maxCat = Math.max(1, ...Object.values(catCounts));
 
+  document.getElementById("categoryStats").innerHTML = Object.entries(catCounts).map(([cat, count]) => `
+    <div class="cat-stat-row">
+      <div class="cat-stat-label"><span>${cat}</span><span>${count} finalizate</span></div>
+      <div class="cat-stat-bar">
+        <div class="cat-stat-fill" style="width:${(count / maxCat) * 100}%;background:${CAT_COLORS[cat]};"></div>
+      </div>
+    </div>
+  `).join("");
+
+  const uniqueCats = Object.values(catCounts).filter(c => c > 0).length;
   const badges = [
     { name: "🚀 First Step", desc: "Finalizează primul skill", ok: state.completed.length >= 1 },
-    { name: "🧩 Multi-skill", desc: "2+ categorii diferite", ok: uniqueCats.size >= 2 },
+    { name: "🧩 Multi-skill", desc: "2+ categorii diferite", ok: uniqueCats >= 2 },
     { name: "⚡ 100 Club", desc: "Strânge 100 de puncte", ok: state.points >= 100 },
-    { name: "🔥 Consistent", desc: "Streak de minim 2 zile", ok: state.streak >= 2 }
+    { name: "💡 Contributor", desc: "Propune un skill nou", ok: state.customSkills.length >= 1 }
   ];
 
   document.getElementById("badgesGrid").innerHTML = badges.map(b => `
@@ -459,9 +481,41 @@ document.getElementById("cancelModal").addEventListener("click", () => {
   document.getElementById("logModal").classList.remove("open");
 });
 
+document.getElementById("openSuggestBtn").addEventListener("click", () => {
+  document.getElementById("suggestModal").classList.add("open");
+});
+
+document.getElementById("closeSuggest").addEventListener("click", () => {
+  document.getElementById("suggestModal").classList.remove("open");
+});
+
+document.getElementById("suggestForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const rawSteps = document.getElementById("sugSteps").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const newSkill = {
+    id: `custom-${Date.now()}`,
+    title: document.getElementById("sugTitle").value.trim(),
+    category: document.getElementById("sugCategory").value,
+    difficulty: Number(document.getElementById("sugDiff").value),
+    avgTime: document.getElementById("sugTime").value.trim(),
+    useful: 0,
+    cool: 5.0,
+    votes: 1,
+    desc: document.getElementById("sugDesc").value.trim(),
+    steps: rawSteps.length > 0 ? rawSteps : ["Începe cu o sesiune de 10 minute", "Notează progresul în aplicație"]
+  };
+  state.customSkills.unshift(newSkill);
+  saveState();
+  document.getElementById("suggestModal").classList.remove("open");
+  e.target.reset();
+  currentCategory = "Toate";
+  renderAll();
+  showToast("Skill adăugat în feed! Badge de Contributor deblocat.");
+});
+
 document.getElementById("logForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const s = INITIAL_SKILLS.find(x => x.id === selectedSkillId);
+  const s = getAllSkills().find(x => x.id === selectedSkillId);
   if (!s) return;
 
   let awarded = 0;
@@ -488,13 +542,15 @@ document.getElementById("logForm").addEventListener("submit", (e) => {
 
   state.completed.push(entry);
   state.community.unshift({
+    id: `post-${Date.now()}`,
     user: "Tu",
     skill: s.title,
     time: entry.time,
     note: entry.note,
     useful: entry.useful,
     cool: entry.cool,
-    date: "Acum"
+    date: "Acum",
+    respects: 0
   });
 
   if (timers[s.id]?.interval) {
