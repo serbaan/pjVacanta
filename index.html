@@ -1,137 +1,147 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>SkillScroll — Învață în loc de doomscrolling</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SkillScroll — Replace doomscrolling with real progress</title>
+  <meta name="description" content="A minimalist skill discovery app that turns passive screen time into real, trackable progress." />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#f6f6f4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="logo-mark">S</div>
+        <div class="logo-mark" aria-hidden="true">S</div>
         <div>
           <h1>SkillScroll</h1>
-          <p class="subtitle">Scroll activ. Progres real.</p>
+          <p class="subtitle">Active scroll. Real progress.</p>
         </div>
       </div>
       <div class="header-badges">
-        <div class="pill streak-pill" id="streakPill" title="Zile consecutive">🔥 0</div>
+        <div class="pill streak-pill" id="streakPill" title="Daily streak">Streak 0</div>
         <div class="pill points-pill" id="pointsPill">0 pts</div>
       </div>
     </header>
 
     <!-- VIEW: FEED -->
-    <main id="view-feed" class="view active">
+    <main id="view-feed" class="view active" aria-label="Skill Feed">
       <div class="search-action-row">
-        <input type="text" id="searchInput" placeholder="Caută un skill (ex: Rubik, Bash)..." />
-        <button class="btn-add-skill" id="openSuggestBtn" title="Propune un skill nou">+ Skill</button>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Search 100 skills (e.g. Rubik, Bash, guitar)..."
+          aria-label="Search skills"
+        />
+        <button type="button" class="btn-add-skill" id="openSuggestBtn" aria-label="Propose a new skill">
+          + Skill
+        </button>
       </div>
 
-      <div class="categories" id="categoryBar"></div>
+      <nav class="categories" id="categoryBar" aria-label="Skill categories"></nav>
 
       <div class="section-row">
-        <span class="section-label">Recomandate azi</span>
-        <span class="anti-scroll-tag">Max 8 / sesiune</span>
+        <span class="section-label">Curated for today</span>
+        <span class="anti-scroll-tag">Finite feed</span>
       </div>
 
-      <div id="feedList" class="card-list"></div>
+      <section id="feedList" class="card-list" aria-live="polite"></section>
     </main>
 
-    <!-- VIEW: ACTIVE ("În lucru") -->
-    <main id="view-active" class="view">
+    <!-- VIEW: IN PROGRESS -->
+    <main id="view-active" class="view" aria-label="Skills in progress">
       <div class="view-header">
-        <h2>În lucru <span class="count-badge" id="activeCount">0/3</span></h2>
-        <p class="hint">Limită de 3 skill-uri active simultan — focus pe finalizare, nu pe colecționat.</p>
+        <h2>In progress <span class="count-badge" id="activeCount">0/3</span></h2>
+        <p class="hint">Maximum 3 active skills at once—focused on finishing, not hoarding.</p>
       </div>
-      <div id="activeList" class="card-list"></div>
+      <section id="activeList" class="card-list"></section>
 
-      <div class="view-header" style="margin-top: 24px;">
-        <h3>Jurnal recent al comunității</h3>
-        <p class="hint">Dă „🔥 Respect” încercărilor reale (maxim 1 dată per postare).</p>
+      <div class="view-header" style="margin-top: 28px;">
+        <h3>Community log</h3>
+        <p class="hint">Recent attempts shared by others. Give Respect once per post.</p>
       </div>
-      <div id="communityFeed" class="card-list"></div>
+      <section id="communityFeed" class="card-list"></section>
     </main>
 
     <!-- VIEW: PROFILE & LEADERBOARD -->
-    <main id="view-profile" class="view">
+    <main id="view-profile" class="view" aria-label="Profile and Leaderboard">
       <div class="profile-hero">
-        <div class="avatar">TU</div>
+        <div class="avatar" aria-hidden="true">Y</div>
         <div>
-          <h2>Explorer SkillScroll</h2>
-          <p class="subtitle" id="levelLabel">Nivel 1 · Începător</p>
+          <h2>SkillScroll Explorer</h2>
+          <p class="subtitle" id="levelLabel">Level 1 · Beginner</p>
         </div>
       </div>
 
       <div class="progress-wrap">
         <div class="progress-meta">
-          <span>Progres spre nivelul următor</span>
+          <span>Next level progress</span>
           <span id="xpMeta">0 / 100 pts</span>
         </div>
-        <div class="progress-bar"><div class="progress-fill" id="xpFill"></div></div>
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" id="xpFill"></div>
+        </div>
       </div>
 
       <div class="stats-grid">
         <div class="stat-card">
           <span class="stat-value" id="statPoints">0</span>
-          <span class="stat-label">Puncte</span>
+          <span class="stat-label">Points</span>
         </div>
         <div class="stat-card">
           <span class="stat-value" id="statCompleted">0</span>
-          <span class="stat-label">Finalizate</span>
+          <span class="stat-label">Completed</span>
         </div>
         <div class="stat-card">
           <span class="stat-value" id="statToday">0/2</span>
-          <span class="stat-label">Punctate azi</span>
+          <span class="stat-label">Scored today</span>
         </div>
       </div>
 
-      <div class="section-row" style="margin-top: 20px;">
-        <span class="section-label">Statistici pe categorii</span>
+      <div class="section-row" style="margin-top: 22px;">
+        <span class="section-label">Category breakdown</span>
       </div>
       <div id="categoryStats" class="cat-stats-card"></div>
 
-      <div class="section-row" style="margin-top: 20px;">
-        <span class="section-label">Badge-uri</span>
+      <div class="section-row" style="margin-top: 22px;">
+        <span class="section-label">Badges</span>
       </div>
       <div id="badgesGrid" class="badges-grid"></div>
 
-      <div class="section-row" style="margin-top: 22px;">
-        <span class="section-label">Clasament săptămânal</span>
+      <div class="section-row" style="margin-top: 24px;">
+        <span class="section-label">Weekly leaderboard</span>
       </div>
       <div id="leaderboardList" class="card-list"></div>
     </main>
 
     <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-view="feed">
-        <span class="nav-icon">◈</span>
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" data-view="feed">
+        <span class="nav-icon" aria-hidden="true">◈</span>
         <span>Feed</span>
       </button>
-      <button class="nav-btn" data-view="active">
-        <span class="nav-icon">◎</span>
-        <span>În lucru</span>
+      <button type="button" class="nav-btn" data-view="active">
+        <span class="nav-icon" aria-hidden="true">◎</span>
+        <span>In progress</span>
       </button>
-      <button class="nav-btn" data-view="profile">
-        <span class="nav-icon">◆</span>
-        <span>Profil</span>
+      <button type="button" class="nav-btn" data-view="profile">
+        <span class="nav-icon" aria-hidden="true">◆</span>
+        <span>Profile</span>
       </button>
     </nav>
   </div>
 
-  <!-- MODAL: DETAIL / STEPS -->
-  <div class="modal-backdrop" id="detailModal">
+  <!-- MODAL: SKILL DETAILS -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal">
       <div class="modal-top">
         <span class="cat-tag" id="detailCat"></span>
-        <button class="close-x" id="closeDetail">&times;</button>
+        <button type="button" class="close-x" id="closeDetail" aria-label="Close">&times;</button>
       </div>
       <h3 id="detailTitle"></h3>
       <p class="modal-desc" id="detailDesc"></p>
@@ -139,91 +149,91 @@
       <div class="detail-metrics" id="detailMetrics"></div>
 
       <div class="detail-section">
-        <h4>Pași rapizi de început</h4>
+        <h4>Quick-start steps</h4>
         <ol class="steps-list" id="detailSteps"></ol>
       </div>
 
       <div class="modal-actions">
-        <button class="btn primary" id="detailActionBtn">Încerc și eu</button>
+        <button type="button" class="btn primary" id="detailActionBtn">Try this</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: LOG PROGRESS -->
-  <div class="modal-backdrop" id="logModal">
+  <div class="modal-backdrop" id="logModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <div class="modal-top">
-        <span class="cat-tag">Postează progres</span>
-        <button class="close-x" id="cancelModal">&times;</button>
+        <span class="cat-tag">Log progress</span>
+        <button type="button" class="close-x" id="cancelModal" aria-label="Close">&times;</button>
       </div>
-      <h3 id="modalTitle">Finalizează skill-ul</h3>
+      <h3 id="modalTitle">Complete skill</h3>
       <p class="anti-abuse-note" id="abuseNote"></p>
 
       <form id="logForm">
-        <label>Cât timp ți-a luat?
-          <input type="text" id="inputTime" required placeholder="ex: 45 min, 3 zile" />
+        <label for="inputTime">How long did it take?
+          <input type="text" id="inputTime" required placeholder="e.g. 45 min, 3 days" />
         </label>
         <div class="form-row">
-          <label>Utilitate (1–5)
+          <label for="inputUseful">Usefulness (1–5)
             <input type="number" id="inputUseful" min="1" max="5" value="4" required />
           </label>
-          <label>Cool factor (1–5)
+          <label for="inputCool">Cool factor (1–5)
             <input type="number" id="inputCool" min="1" max="5" value="5" required />
           </label>
         </div>
-        <label>Cum a mers? (scurt rezumat / dovadă)
-          <textarea id="inputNote" rows="2" required placeholder="ex: Am reușit să fac prima față și crucea!"></textarea>
+        <label for="inputNote">How did it go? (short note or proof)
+          <textarea id="inputNote" rows="2" required placeholder="e.g. Landed my first 20-second cascade!"></textarea>
         </label>
         <div class="modal-actions">
-          <button type="submit" class="btn success">Publică și revendică puncte</button>
+          <button type="submit" class="btn success">Publish &amp; claim points</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: SUGGEST NEW SKILL -->
-  <div class="modal-backdrop" id="suggestModal">
+  <!-- MODAL: PROPOSE NEW SKILL -->
+  <div class="modal-backdrop" id="suggestModal" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
     <div class="modal">
       <div class="modal-top">
-        <span class="cat-tag">Contribuie</span>
-        <button class="close-x" id="closeSuggest">&times;</button>
+        <span class="cat-tag">Contribute</span>
+        <button type="button" class="close-x" id="closeSuggest" aria-label="Close">&times;</button>
       </div>
-      <h3>Propune un skill nou</h3>
+      <h3 id="suggestTitle">Propose a new skill</h3>
       <form id="suggestForm">
-        <label>Numele skill-ului
-          <input type="text" id="sugTitle" required placeholder="ex: Învață să fluiere cu degetele" />
+        <label for="sugTitle">Skill title
+          <input type="text" id="sugTitle" required placeholder="e.g. Learn finger whistling" />
         </label>
         <div class="form-row">
-          <label>Categorie
+          <label for="sugCategory">Category
             <select id="sugCategory">
-              <option value="Îndemânare">Îndemânare</option>
+              <option value="Dexterity">Dexterity</option>
               <option value="Coding">Coding</option>
-              <option value="Sport">Sport</option>
-              <option value="Creativitate">Creativitate</option>
-              <option value="Practic">Practic</option>
+              <option value="Sports">Sports</option>
+              <option value="Creativity">Creativity</option>
+              <option value="Practical">Practical</option>
             </select>
           </label>
-          <label>Dificultate (1–5)
+          <label for="sugDiff">Difficulty (1–5)
             <input type="number" id="sugDiff" min="1" max="5" value="2" required />
           </label>
         </div>
-        <label>Timp mediu estimat
-          <input type="text" id="sugTime" required placeholder="ex: 30 min, 2 zile" />
+        <label for="sugTime">Estimated time
+          <input type="text" id="sugTime" required placeholder="e.g. 30 min, 2 days" />
         </label>
-        <label>Descriere scurtă
-          <textarea id="sugDesc" rows="2" required placeholder="De ce merită să înveți asta?"></textarea>
+        <label for="sugDesc">Short description
+          <textarea id="sugDesc" rows="2" required placeholder="Why is this skill worth learning?"></textarea>
         </label>
-        <label>Primii pași (câte unul pe linie)
-          <textarea id="sugSteps" rows="2" placeholder="Pasul 1&#10;Pasul 2"></textarea>
+        <label for="sugSteps">First steps (one per line)
+          <textarea id="sugSteps" rows="2" placeholder="Step 1&#10;Step 2"></textarea>
         </label>
         <div class="modal-actions">
-          <button type="submit" class="btn primary">Adaugă în feed</button>
+          <button type="submit" class="btn primary">Add to feed</button>
         </div>
       </form>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-  <script src="app.js"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
